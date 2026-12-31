@@ -23,7 +23,7 @@ async function openCard(){
 if(!param)return {seed:2027,name:"друг",theme:"stars",hue:155,icons:['01','✦','{}','*','✧','+'],from:"",text:"Пусть в этом году будет больше тёплых встреч и неожиданных хороших новостей! Чтобы увидеть своё личное поздравление, нажми «Открыть ✨» в сообщении."}
 const id=param.slice(0,24),secret=param.slice(24)
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
-if(!secret||!Object.hasOwn(vault,id))throw Error()
+if(!secret||!/^[a-f0-9]{24}$/.test(id))throw Error()
 let value=vault[id]
 const controller=new AbortController()
 const timeout=setTimeout(()=>controller.abort(),4500)
@@ -31,6 +31,7 @@ try{
  const response=await fetch('./cards.json?v='+Date.now(),{cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal})
  if(response.ok)value=(await response.json())[id]||value
 }catch{}finally{clearTimeout(timeout)}
+if(!value)throw Error()
 const b=bytes(value)
 const k=await crypto.subtle.importKey('raw',bytes(secret.replaceAll('-','+').replaceAll('_','/')),'AES-GCM',false,['decrypt'])
 const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))
