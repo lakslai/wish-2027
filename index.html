@@ -17,7 +17,14 @@ const vault={"86af6d37e6311003a17e15c9":"q+DaT7fDkFXYMneIBgUO5+up6c9hdmU8yH03K5m
 const [id,secret]=location.hash.slice(1).split('.')
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 if(!secret||!Object.hasOwn(vault,id))throw Error()
-const b=bytes(vault[id])
+let value=vault[id]
+const controller=new AbortController()
+const timeout=setTimeout(()=>controller.abort(),4500)
+try{
+ const response=await fetch('./cards.json?v='+Date.now(),{cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal})
+ if(response.ok)value=(await response.json())[id]||value
+}catch{}finally{clearTimeout(timeout)}
+const b=bytes(value)
 const k=await crypto.subtle.importKey('raw',bytes(secret.replaceAll('-','+').replaceAll('_','/')),'AES-GCM',false,['decrypt'])
 const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))
 
